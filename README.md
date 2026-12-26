@@ -8,20 +8,26 @@ Automated quality inspection needs to distinguish total defect area from the geo
 
 The inspector marks dark pixels and compares their ratio against a configurable maximum. The independent geometry analysis performs four-neighbour flood fill over the defect mask, obtains bounding boxes and reports component sizes and rejection states.
 
+### Defect geometry and rejection criteria
+
+The independent inspector flood-fills adjacent below-threshold pixels and derives the aggregate defect ratio from the identified components.
+
 ```mermaid
 flowchart TD
-    A["Synthetic grayscale part grids"]
-    B["Measure contrast and defect ratio"]
-    C["Group connected defect pixels"]
-    D["Inspection and geometry report"]
-    A --> B
-    A --> C
-    B --> D
-    C --> D
-    D --> E["CLI or local HTTP response"]
+    A["Grayscale part image"] --> B["Select below-threshold pixels"]
+    B --> C{"Unvisited defect pixels?"}
+    C -->|Yes| D["Seed connected-component queue"]
+    D --> E["Expand four-neighbour connected pixels"]
+    E --> F["Calculate area and bounding box"]
+    F --> C
+    C -->|No| G["Sum component pixel counts"]
+    G --> H["Divide by image pixel count"]
+    H --> I{"Ratio above maximum defect ratio?"}
+    I -->|Yes| J["Mark rejected part"]
+    I -->|No| K["Mark accepted part"]
+    J --> L["Geometry and batch inspection results"]
+    K --> L
 ```
-
-The two branches use the same input. `defect_geometry.py` contributes its own findings to the report assembled by `inspection_batch.py`, so the results can be inspected side by side.
 
 ## Getting started
 
